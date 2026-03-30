@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Retrieval System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --primary-accent: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-secondary: #94a3b8;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #2d287f, #93979f, #1c2a63);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            /* Gradient Text */
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .stats {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            /* Glassmorphism Badge */
+            background: var(--surface-color);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .search-panel {
+            background: var(--surface-color);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            margin-bottom: 3rem;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        button {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-accent);
+            color: white;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .btn-secondary:hover {
+            background: var(--danger);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            max-width: 200px;
+            accent-color: var(--primary-accent);
+        }
+
+        .loader {
+            display: none;
+            width: 48px;
+            height: 48px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-bottom-color: var(--primary-accent);
+            border-radius: 50%;
+            margin: 3rem auto;
+            animation: rotation 1s linear infinite;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-card {
+            background: var(--surface-color);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .result-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            border-color: rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        .result-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .result-info {
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to top, rgba(15, 23, 42, 1), rgba(15, 23, 42, 0.8));
+        }
+
+        .score-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .rank-badge {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        #error-msg {
+            color: var(--danger);
+            text-align: center;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        /* Animations */
+        @keyframes rotation {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media(max-width: 768px) {
+            .input-group {
+                flex-direction: column;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Text to Image Search</h1>
+            <div class="stats" id="db-stats">
+                <div class="status-dot"></div>
+                Connecting to database...
+            </div>
+        </header>
+
+        <div class="search-panel">
+            <div class="input-group">
+                <input type="text" id="query-input"
+                    placeholder="Describe the image you want to find... (e.g., 'a dog playing in the park')"
+                    autocomplete="off">
+                <button class="btn-primary" id="search-btn">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="M21 21l-4.35-4.35"></path>
+                    </svg>
+                    Search
+                </button>
+                <button class="btn-secondary" id="clear-btn">Clear</button>
+            </div>
+
+            <div class="controls">
+                <div class="slider-container">
+                    <label for="top-k-slider">Results: <span id="top-k-val"
+                            style="color: white; font-weight: bold;">6</span></label>
+                    <input type="range" id="top-k-slider" min="1" max="20" value="6">
+                </div>
+            </div>
+            <div id="error-msg"></div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div class="loader" id="loader"></div>
+
+        <!-- Image Gallery Output -->
+        <div class="results-grid" id="results-container"></div>
+    </div>
+
+    <script>
+        // Configuration
+        // If the HTML is served directly from FastAPI, we can use the relative path or origin.
+        // If loaded standalone, this falls back nicely if API is at same origin.
+        const API_URL = window.location.origin;
+
+        // DOM Elements
+        const queryInput = document.getElementById('query-input');
+        const searchBtn = document.getElementById('search-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const topKSlider = document.getElementById('top-k-slider');
+        const topKVal = document.getElementById('top-k-val');
+        const loader = document.getElementById('loader');
+        const resultsContainer = document.getElementById('results-container');
+        const statsContainer = document.getElementById('db-stats');
+        const errorMsg = document.getElementById('error-msg');
+
+        init();
+
+        function init() {
+            topKSlider.addEventListener('input', (e) => topKVal.textContent = e.target.value);
+            searchBtn.addEventListener('click', performSearch);
+            clearBtn.addEventListener('click', clearResults);
+            queryInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') performSearch();
+            });
+
+            // Test API Connection and Get Image Stats
+            fetchStats();
+        }
+
+        async function fetchStats() {
+            try {
+                const res = await fetch(`${API_URL}/stats`);
+                if (res.ok) {
+                    const data = await res.json();
+                    statsContainer.innerHTML = `
+                    <div class="status-dot"></div>
+                    <b>${data.total_images.toLocaleString()}</b> images indexed | Status: ${data.status}
+                `;
+                } else {
+                    setStatsError("API Offline");
+                }
+            } catch (error) {
+                setStatsError("Connection Error");
+                console.error("Failed to fetch stats:", error);
+
+                // For testing purposes during dev phase, if localhost fails on 8000, we might want to alert developer.
+                if (window.location.protocol === 'file:') {
+                    setStatsError("Cannot fetch API from file://. Please view through FastAPI server: http://127.0.0.1:8000/");
+                }
+            }
+        }
+
+        function setStatsError(msg) {
+            statsContainer.innerHTML = `<div class="status-dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></div> ${msg}`;
+        }
+
+        async function performSearch() {
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            const topK = parseInt(topKSlider.value, 10);
+
+            // Reset UI State
+            errorMsg.style.display = 'none';
+            resultsContainer.innerHTML = '';
+            loader.style.display = 'block';
+            searchBtn.disabled = true;
+
+            try {
+                const res = await fetch(`${API_URL}/search`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query, top_k: topK })
+                });
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.detail || 'Search request failed.');
+                }
+
+                const data = await res.json();
+                displayResults(data.results);
+
+            } catch (error) {
+                errorMsg.textContent = error.message;
+                errorMsg.style.display = 'block';
+                console.error("Search error:", error);
+            } finally {
+                loader.style.display = 'none';
+                searchBtn.disabled = false;
+            }
+        }
+
+        function displayResults(results) {
+            if (!results || results.length === 0) {
+                resultsContainer.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #94a3b8; padding: 2rem;">No results found.</p>';
+                return;
+            }
+
+            results.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+
+                // Staggered animation effect for visual appeal
+                card.style.animation = `fadeInUp 0.6s ease-out ${index * 0.1}s both`;
+
+                // Formatting score to a neat percentage
+                const scorePercent = (item.score * 100).toFixed(1);
+
+                card.innerHTML = `
+                <img src="data:image/png;base64,${item.image}" class="result-image" alt="Search result ${index + 1}" loading="lazy">
+                <div class="result-info">
+                    <span class="rank-badge">#${index + 1}</span>
+                    <span class="score-badge">${scorePercent}% Match</span>
+                </div>
+            `;
+                resultsContainer.appendChild(card);
+            });
+        }
+
+        function clearResults() {
+            // Reset query and UI
+            queryInput.value = '';
+            resultsContainer.innerHTML = '';
+            errorMsg.style.display = 'none';
+            topKSlider.value = 6;
+            topKVal.textContent = '6';
+            queryInput.focus();
+        }
+    </script>
+
+</body>
+
+</html>
